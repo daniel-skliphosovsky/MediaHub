@@ -139,6 +139,7 @@ public sealed class YouTubeDownloader : IDownloader
     public async Task<DownloadResult> DownloadAsync(
         string url, string outputPath,
         IProgress<DownloadProgress>? progress = null,
+        MediaFormat format = MediaFormat.Video,
         CancellationToken ct = default)
     {
         string? filePath = null;
@@ -154,6 +155,29 @@ public sealed class YouTubeDownloader : IDownloader
             string sanitized = SanitizeFileName(name);
             if (string.IsNullOrWhiteSpace(sanitized))
                 sanitized = video.Id;
+
+            if (format == MediaFormat.Audio)
+            {
+                StreamManifest audioManifest = await _client.Videos.Streams.GetManifestAsync(video.Id, ct);
+
+                // Prefer AAC in an MP4 container (.m4a), which plays on every
+                // platform; fall back to the best Opus/WebM track otherwise.
+                AudioOnlyStreamInfo? audio =
+                    audioManifest.GetAudioOnlyStreams()
+                        .Where(s => s.Container == Container.Mp4)
+                        .MaxBy(s => s.Bitrate)
+                    ?? audioManifest.GetAudioOnlyStreams().MaxBy(s => s.Bitrate);
+
+                if (audio is null)
+                    return new DownloadResult(false, null, Loc.Get(LocKeys.ErrNoStream));
+
+                filePath = Path.Combine(outputPath, $"{sanitized}.{AudioExtension(audio.Container)}");
+                Progress<double> audioProgress = new Progress<double>(p =>
+                    progress?.Report(new DownloadProgress(0, null, p, Loc.Get(LocKeys.ProgressDownloadingFile, video.Title))));
+
+                await _client.Videos.Streams.DownloadAsync(audio, filePath, audioProgress, ct);
+                return new DownloadResult(true, filePath, null);
+            }
 
             // YoutubeExplode's current clients expose only adaptive streams
             // (separate video and audio), so the muxed MP4 is read from the
@@ -179,7 +203,10 @@ public sealed class YouTubeDownloader : IDownloader
             if (streamInfo == null)
                 return new DownloadResult(false, null, Loc.Get(LocKeys.ErrNoStream));
 
-            filePath = Path.Combine(outputPath, $"{sanitized}.{streamInfo.Container.Name}");
+            string extension = streamInfo is AudioOnlyStreamInfo audioOnly
+                ? AudioExtension(audioOnly.Container)
+                : streamInfo.Container.Name;
+            filePath = Path.Combine(outputPath, $"{sanitized}.{extension}");
             Progress<double> fileProgress = new Progress<double>(p =>
                 progress?.Report(new DownloadProgress(0, null, p, Loc.Get(LocKeys.ProgressDownloadingFile, video.Title))));
 
@@ -262,6 +289,15 @@ public sealed class YouTubeDownloader : IDownloader
         {
         }
     }
+
+    /// <summary>
+    /// Audio-only MP4 streams are AAC tracks and are conventionally saved as
+    /// .m4a; other containers keep their native extension.
+    /// </summary>
+    private static string AudioExtension(Container container) =>
+        container == Container.Mp4 ? "m4a"
+        : container == Container.Mp3 ? "mp3"
+        : container.Name;
 
     private static string SanitizeFileName(string name)
     {

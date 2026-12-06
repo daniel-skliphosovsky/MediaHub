@@ -126,6 +126,7 @@ public sealed class SoundCloudDownloader : IDownloader
     public async Task<DownloadResult> DownloadAsync(
         string url, string outputPath,
         IProgress<DownloadProgress>? progress = null,
+        MediaFormat format = MediaFormat.Video,
         CancellationToken ct = default)
     {
         string? filePath = null;

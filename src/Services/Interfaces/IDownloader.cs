@@ -6,7 +6,7 @@ public interface IDownloader
 {
     string PlatformName { get; }
     bool CanHandle(string url);
-    Task<DownloadResult> DownloadAsync(string url, string outputPath, IProgress<DownloadProgress>? progress = null, CancellationToken ct = default);
+    Task<DownloadResult> DownloadAsync(string url, string outputPath, IProgress<DownloadProgress>? progress = null, MediaFormat format = MediaFormat.Video, CancellationToken ct = default);
 
     /// <summary>
     /// Resolves lightweight metadata (title, author, thumbnail, quality) for
@@ -45,6 +45,17 @@ public interface IDownloader
     /// </summary>
     Task<IReadOnlyList<ResourceDetail>> GetDetailsAsync(string url, CancellationToken ct = default)
         => Task.FromResult<IReadOnlyList<ResourceDetail>>([]);
+}
+
+/// <summary>
+/// The kind of media to save. Most platforms always produce their native
+/// format and ignore this; YouTube uses it to choose between a video file
+/// (MP4) and an audio-only file (M4A/WebM).
+/// </summary>
+public enum MediaFormat
+{
+    Video,
+    Audio
 }
 
 public readonly record struct DownloadResult(bool Success, string? FilePath, string? ErrorMessage);

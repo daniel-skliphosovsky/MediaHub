@@ -57,6 +57,7 @@ public partial class MainViewModel : ObservableObject
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ShowPlatformBadge))]
     [NotifyPropertyChangedFor(nameof(CanStartDownload))]
+    [NotifyPropertyChangedFor(nameof(ShowFormatSelector))]
     [NotifyCanExecuteChangedFor(nameof(DownloadCommand))]
     private bool _isDownloading;
 
@@ -74,6 +75,28 @@ public partial class MainViewModel : ObservableObject
 
     private bool CanStartDownloadCore() =>
         !IsDownloading && !string.IsNullOrWhiteSpace(Url) && _currentDownloader is not null;
+
+    /// <summary>
+    /// Selected output kind for platforms that offer a choice (YouTube):
+    /// 0 = video (MP4), 1 = audio (M4A).
+    /// </summary>
+    [ObservableProperty]
+    private int _selectedFormatIndex;
+
+    /// <summary>
+    /// Localized labels for the format picker. Re-read on language switch
+    /// thanks to the blanket change notification in ToggleLanguage.
+    /// </summary>
+    public IList<string> FormatOptions =>
+        new List<string> { Loc.Get(LocKeys.FormatVideo), Loc.Get(LocKeys.FormatAudio) };
+
+    public string LocFormatLabel => Loc.Get(LocKeys.FormatLabel);
+
+    /// <summary>
+    /// The format selector only makes sense for YouTube, where the user can
+    /// choose between video and audio-only; other platforms have one format.
+    /// </summary>
+    public bool ShowFormatSelector => PlatformKey == "youtube" && !IsDownloading;
 
     /// <summary>
     /// Stable key for styling the platform chip and input icon:
@@ -260,6 +283,7 @@ public partial class MainViewModel : ObservableObject
             domain.Length > 0)
         {
             OnPropertyChanged(nameof(PlatformKey));
+            OnPropertyChanged(nameof(ShowFormatSelector));
         }
         else
         {
@@ -270,6 +294,7 @@ public partial class MainViewModel : ObservableObject
                 ?? (string.IsNullOrWhiteSpace(value) ? Loc.Get(LocKeys.StatusAutoDetect) : Loc.Get(LocKeys.StatusUnknown));
 
             OnPropertyChanged(nameof(PlatformKey));
+            OnPropertyChanged(nameof(ShowFormatSelector));
         }
 
         SchedulePreview();
@@ -518,6 +543,10 @@ public partial class MainViewModel : ObservableObject
             }
             else
             {
+                // Only YouTube exposes a format choice; other downloaders
+                // ignore the value and save their native format.
+                MediaFormat format = SelectedFormatIndex == 1 ? MediaFormat.Audio : MediaFormat.Video;
+
                 int failedCount = 0;
                 for (int i = 0; i < targets.Count; i++)
                 {
@@ -529,7 +558,7 @@ public partial class MainViewModel : ObservableObject
                         DownloadFileName = targets[i].Title;
                     }
 
-                    DownloadResult result = await downloader.DownloadAsync(targets[i].Url, outputDir, progress, cts.Token);
+                    DownloadResult result = await downloader.DownloadAsync(targets[i].Url, outputDir, progress, format, cts.Token);
 
                     if (result.Success)
                     {

@@ -33,6 +33,11 @@ public static class LocKeys
     public const string SaveToBrowseHint = "SaveTo.BrowseHint";
     public const string SaveToPlaceholder = "SaveTo.Placeholder";
 
+    // Format selector (YouTube: video vs audio-only)
+    public const string FormatLabel = "Format.Label";
+    public const string FormatVideo = "Format.Video";
+    public const string FormatAudio = "Format.Audio";
+
     // Progress popup
     public const string PopupStop = "Popup.Stop";
     public const string PopupStopHint = "Popup.StopHint";

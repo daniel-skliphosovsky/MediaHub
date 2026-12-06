@@ -66,6 +66,15 @@
   <data name="SaveTo.Placeholder" xml:space="preserve">
     <value>Выберите папку для сохранения скачиваний</value>
   </data>
+  <data name="Format.Label" xml:space="preserve">
+    <value>Формат</value>
+  </data>
+  <data name="Format.Video" xml:space="preserve">
+    <value>MP4 (видео)</value>
+  </data>
+  <data name="Format.Audio" xml:space="preserve">
+    <value>Аудио (M4A)</value>
+  </data>
   <data name="Popup.Stop" xml:space="preserve">
     <value>Остановить</value>
   </data>

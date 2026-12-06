@@ -66,6 +66,15 @@
   <data name="SaveTo.Placeholder" xml:space="preserve">
     <value>Select a folder to save downloads</value>
   </data>
+  <data name="Format.Label" xml:space="preserve">
+    <value>Format</value>
+  </data>
+  <data name="Format.Video" xml:space="preserve">
+    <value>MP4 (video)</value>
+  </data>
+  <data name="Format.Audio" xml:space="preserve">
+    <value>Audio (M4A)</value>
+  </data>
   <data name="Popup.Stop" xml:space="preserve">
     <value>Stop</value>
   </data>
